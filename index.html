@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>考えごとビジュアライザー</title>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+
+    :root {
+      --main: #4d6bd8;
+      --line: #d7dff2;
+      --card: #ffffff;
+      --text: #243252;
+      --sub: #6a7695;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: linear-gradient(180deg, #f8fbff 0%, #f3f6fb 100%);
+      color: var(--text);
+    }
+
+    .app {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 24px rgba(60, 80, 140, 0.06);
+    }
+
+    #inputScreen .card {
+      min-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      text-align: center;
+      font-size: 30px;
+      color: #2f437e;
+    }
+
+    .sub {
+      margin: 0 0 14px;
+      text-align: center;
+      color: var(--sub);
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    .center { text-align: center; }
+
+    /* ===== START ===== */
+    .start-hero {
+      position: relative;
+      width: 320px;
+      height: 180px;
+      margin: 0 auto 16px;
+    }
+
+    .start-head {
+      position: absolute;
+      left: 74px;
+      top: 64px;
+      width: 172px;
+      height: 92px;
+      background: #fff;
+      border: 4px solid var(--main);
+      border-radius: 46% 54% 52% 48% / 50% 44% 56% 50%;
+    }
+
+    .start-eye {
+      position: absolute;
+      left: 114px;
+      top: 98px;
+      width: 10px;
+      height: 10px;
+      background: var(--main);
+      border-radius: 50%;
+    }
+
+    .start-nose {
+      position: absolute;
+      left: 86px;
+      top: 102px;
+      width: 22px;
+      height: 18px;
+      border-left: 4px solid var(--main);
+      border-bottom: 4px solid var(--main);
+      border-radius: 0 0 0 12px;
+    }
+
+    .start-mouth {
+      position: absolute;
+      left: 102px;
+      top: 123px;
+      width: 22px;
+      height: 10px;
+      border-bottom: 3px solid var(--main);
+      border-radius: 0 0 12px 12px;
+    }
+
+    .start-bubble {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid var(--main);
+      color: var(--main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      animation: bob 3.8s ease-in-out infinite;
+      box-shadow: 0 4px 10px rgba(77, 107, 216, 0.10);
+    }
+
+    /* ===== INPUT ===== */
+    .sum {
+      font-weight: bold;
+      margin-bottom: 8px;
+      font-size: 15px;
+    }
+
+    .rows {
+      display: grid;
+      gap: 8px;
+      flex: 1;
+      align-content: start;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 20px minmax(0, 1fr) 230px 40px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .sample-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 3px solid #111;
+      background: #fff;
+      margin: 0 auto;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 14px;
+      border: 1px solid #cad5e8;
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    .pct-control {
+      display: grid;
+      grid-template-columns: 1fr 68px;
+      gap: 10px;
+      align-items: center;
+      min-height: 48px;
+    }
+
+    .pct-slider {
+      width: 100%;
+      accent-color: var(--main);
+      padding: 0;
+      border: none;
+      background: transparent;
+      height: 36px;
+      margin: 0;
+      touch-action: pan-y;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .pct-slider::-webkit-slider-runnable-track {
+      height: 12px;
+      border-radius: 999px;
+      background: #d7dced;
+    }
+
+    .pct-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #c7d0e4;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      margin-top: -11px;
+    }
+
+    .pct-slider::-moz-range-track {
+      height: 12px;
+      border-radius: 999px;
+      background: #d7dced;
+    }
+
+    .pct-slider::-moz-range-thumb {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #c7d0e4;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    .pct-value {
+      text-align: center;
+      font-weight: bold;
+      color: var(--main);
+      background: #eef3fb;
+      border: 1px solid #cad5e8;
+      border-radius: 12px;
+      padding: 10px 6px;
+      font-size: 14px;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .ghost {
+      background: #eaf0fb;
+      color: #243250;
+    }
+
+    .main {
+      background: linear-gradient(180deg, #6382ef 0%, #4d6bd8 100%);
+      color: #fff;
+    }
+
+    .danger {
+      background: #eef2f9;
+      color: #33405f;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+    }
+
+    .status {
+      margin-top: 10px;
+      min-height: 22px;
+      font-weight: bold;
+      font-size: 13px;
+    }
+
+    .ok { color: var(--main); }
+    .warn { color: #c07a00; }
+    .bad { color: #d62828; }
+
+    /* ===== VIEW ===== */
+    .view-buttons {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(248,251,255,0.96);
+      padding-bottom: 8px;
+    }
+
+    #captureArea {
+      position: relative;
+      width: 100%;
+      max-width: 780px;
+      aspect-ratio: 780 / 560;
+      min-height: 420px;
+      height: auto;
+      margin: 0 auto;
+      overflow: hidden;
+      border: 1px solid #e3e9f6;
+      border-radius: 18px;
+      background:
+        linear-gradient(180deg, rgba(8,18,50,0.18) 0%, rgba(8,18,50,0.06) 40%, rgba(8,18,50,0.00) 100%),
+        url('mypicture.jpg');
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+    }
+
+    .header-overlay {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      padding: 18px 18px 0;
+      z-index: 3;
+      color: #fff;
+      text-align: center;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    }
+
+    .header-overlay h2 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .header-overlay p {
+      margin: 8px 0 0;
+      font-size: 14px;
+      opacity: 0.92;
+    }
+
+    .nav-btn {
+      position: absolute;
+      top: 18px;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: rgba(5, 12, 40, 0.48);
+      border: 1px solid rgba(255,255,255,0.18);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+      color: #fff;
+      font-size: 26px;
+    }
+
+    .nav-left { left: 16px; }
+    .nav-right { right: 16px; }
+
+    /* 右上寄り、少し左下にも広げる */
+    .thought-area {
+      position: absolute;
+      left: 42%;
+      top: 2%;
+      width: 56%;
+      height: 60%;
+      z-index: 2;
+      overflow: visible;
+      padding: 8px;
+    }
+
+    .thought-bubble {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.18);
+      backdrop-filter: blur(4px);
+      border: 2px solid var(--c, #7bb8ff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(255,255,255,0.10);
+      animation: bob var(--dur, 3.4s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+    .small-bubble {
+      width: 40px;
+      height: 40px;
+    }
+
+    .small-label {
+      font-size: 18px;
+      font-weight: 900;
+      color: color-mix(in srgb, var(--c) 80%, white 20%);
+      line-height: 1;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.16);
+    }
+
+    /* 一番多い項目用 */
+    .thought-bubble.top-bubble {
+      box-shadow:
+        0 0 10px color-mix(in srgb, var(--c) 70%, white 30%),
+        0 0 20px color-mix(in srgb, var(--c) 60%, white 40%),
+        0 0 34px color-mix(in srgb, var(--c) 48%, white 52%);
+      animation:
+        bob var(--dur, 3.4s) ease-in-out infinite,
+        glowBlink 1.15s ease-in-out infinite;
+    }
+
+    @keyframes bob {
+      0% { transform: translateY(0px); }
+      25% { transform: translateY(-5px); }
+      50% { transform: translateY(-9px); }
+      75% { transform: translateY(-4px); }
+      100% { transform: translateY(0px); }
+    }
+
+    @keyframes glowBlink {
+      0%   { opacity: 0.88; filter: brightness(1); }
+      50%  { opacity: 1; filter: brightness(1.7); }
+      100% { opacity: 0.88; filter: brightness(1); }
+    }
+
+    @media (max-width: 680px) {
+      #inputScreen .card { min-height: 82vh; }
+      .app { padding: 10px; }
+      h1 { font-size: 26px; }
+
+      .row {
+        grid-template-columns: 18px minmax(0, 1fr) 190px 36px;
+        gap: 6px;
+      }
+
+      .sample-dot { width: 14px; height: 14px; border-width: 2px; }
+      input[type="text"] { padding: 7px 8px; font-size: 13px; }
+      .pct-control { grid-template-columns: 1fr 56px; gap: 8px; min-height: 44px; }
+      .pct-slider { height: 34px; }
+      .pct-slider::-webkit-slider-thumb { width: 30px; height: 30px; margin-top: -9px; }
+      .pct-slider::-moz-range-thumb { width: 30px; height: 30px; }
+      .pct-value { font-size: 12px; padding: 8px 4px; min-height: 40px; }
+      .danger { width: 36px; height: 36px; }
+      .actions > button { flex: 1 1 calc(50% - 3px); }
+
+      #captureArea {
+        aspect-ratio: 9 / 16;
+        min-height: 0;
+        height: calc(100vh - 170px);
+        max-height: 78vh;
+      }
+
+      .header-overlay {
+        padding: 12px 12px 0;
+      }
+
+      .header-overlay h2 { font-size: 20px; }
+      .header-overlay p { font-size: 12px; }
+
+      .nav-btn {
+        top: 10px;
+        width: 42px;
+        height: 42px;
+        font-size: 20px;
+      }
+
+      .nav-left { left: 10px; }
+      .nav-right { right: 10px; }
+
+      .thought-area {
+        left: 40%;
+        top: 4%;
+        width: 58%;
+        height: 62%;
+      }
+
+      .thought-bubble.small-bubble { width: 34px; height: 34px; }
+      .small-label { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section id="startScreen" class="screen active">
+      <div class="card">
+        <div class="start-hero">
+          <div class="start-bubble" style="left:112px;top:12px;animation-delay:0s;">ゲ</div>
+          <div class="start-bubble" style="left:146px;top:2px;border-color:#d75b5b;color:#d75b5b;animation-delay:.3s;">金</div>
+          <div class="start-bubble" style="left:182px;top:8px;border-color:#2c9a83;color:#2c9a83;animation-delay:.6s;">睡</div>
+          <div class="start-bubble" style="left:218px;top:20px;border-color:#444;color:#444;animation-delay:1s;">仕</div>
+          <div class="start-head"></div>
+          <div class="start-eye"></div>
+          <div class="start-nose"></div>
+          <div class="start-mouth"></div>
+        </div>
+
+        <h1>考えごとビジュアライザー</h1>
+        <p class="sub">スタート画面 → 入力画面 → 図示画面 の流れです。</p>
+
+        <div class="center">
+          <button id="startBtn" class="main" type="button">スタート</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="inputScreen" class="screen">
+      <div class="card">
+        <h1>入力画面</h1>
+        <p class="sub">合計が100%になったら図示できます。</p>
+
+        <div class="sum">合計: <span id="sumValue">0%</span></div>
+        <div id="rows" class="rows"></div>
+
+        <div class="actions">
+          <button id="addBtn" class="ghost" type="button">＋ 追加</button>
+          <button id="normalizeBtn" class="ghost" type="button">100%に調整</button>
+          <button id="saveBtn" class="ghost" type="button">保存</button>
+          <button id="drawBtn" class="main" type="button">図示する</button>
+        </div>
+
+        <div id="status" class="status"></div>
+      </div>
+    </section>
+
+    <section id="viewScreen" class="screen">
+      <div class="card">
+        <div class="view-buttons">
+          <button id="backBtn" class="ghost" type="button">← 入力に戻る</button>
+          <button id="saveImageBtn" class="main" type="button">保存</button>
+        </div>
+
+        <div id="captureArea">
+          <div class="nav-btn nav-left">☰</div>
+          <div class="nav-btn nav-right">📊</div>
+
+          <div class="header-overlay">
+            <h2>考えごとビジュアライザー</h2>
+            <p>いま、あなたの頭の中は？</p>
+          </div>
+
+          <div id="thoughtArea" class="thought-area"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <template id="rowTemplate">
+    <div class="row">
+      <div class="sample-dot"></div>
+      <input class="name-input" type="text" maxlength="18" placeholder="例: ゲーム" />
+      <div class="pct-control">
+        <input class="pct-slider" type="range" min="0" max="100" step="5" value="0" />
+        <div class="pct-value">0%</div>
+      </div>
+      <button class="danger remove-btn" type="button">×</button>
+    </div>
+  </template>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = 'thought_visualizer_complete_blink_money';
+      var COLORS = ['#5b8fff', '#4dd8e8', '#e96ae8', '#f0b066', '#8672ff', '#59caa2'];
+
+      var DEFAULT_ITEMS = [
+        { label: 'ゲーム', percent: 30 },
+        { label: '仕事', percent: 20 },
+        { label: 'お金', percent: 15 },
+        { label: '食べ物', percent: 25 },
+        { label: '睡眠', percent: 10 }
+      ];
+
+      var startScreen = document.getElementById('startScreen');
+      var inputScreen = document.getElementById('inputScreen');
+      var viewScreen = document.getElementById('viewScreen');
+
+      var startBtn = document.getElementById('startBtn');
+      var backBtn = document.getElementById('backBtn');
+      var addBtn = document.getElementById('addBtn');
+      var normalizeBtn = document.getElementById('normalizeBtn');
+      var saveBtn = document.getElementById('saveBtn');
+      var drawBtn = document.getElementById('drawBtn');
+      var saveImageBtn = document.getElementById('saveImageBtn');
+
+      var rowsEl = document.getElementById('rows');
+      var sumValueEl = document.getElementById('sumValue');
+      var statusEl = document.getElementById('status');
+      var thoughtArea = document.getElementById('thoughtArea');
+      var rowTemplate = document.getElementById('rowTemplate');
+      var captureArea = document.getElementById('captureArea');
+
+      var items = loadItems();
+
+      function clamp(v) {
+        var n = Number(v);
+        if (!isFinite(n)) return 0;
+        if (n < 0) return 0;
+        if (n > 100) return 100;
+        return Math.round(n);
+      }
+
+      function loadItems() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          var parsed = raw ? JSON.parse(raw) : DEFAULT_ITEMS;
+          if (!parsed || !parsed.length) parsed = DEFAULT_ITEMS;
+
+          return parsed.map(function (item, i) {
+            return {
+              label: String(item.label || '').slice(0, 18),
+              percent: clamp(item.percent),
+              color: item.color || COLORS[i % COLORS.length]
+            };
+          });
+        } catch (e) {
+          return DEFAULT_ITEMS.map(function (item, i) {
+            return {
+              label: item.label,
+              percent: item.percent,
+              color: COLORS[i % COLORS.length]
+            };
+          });
+        }
+      }
+
+      function saveItems() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      }
+
+      function setStatus(text, type) {
+        statusEl.textContent = text;
+        statusEl.className = 'status ' + (type || 'ok');
+      }
+
+      function getSum() {
+        var s = 0;
+        for (var i = 0; i < items.length; i++) s += clamp(items[i].percent);
+        return s;
+      }
+
+      function updateSum() {
+        var sum = getSum();
+        sumValueEl.textContent = sum + '%';
+
+        if (sum === 100) {
+          sumValueEl.style.color = '#4d6bd8';
+          drawBtn.disabled = false;
+          saveBtn.disabled = false;
+          setStatus('ちょうど100%です。', 'ok');
+        } else if (sum < 100) {
+          sumValueEl.style.color = '#c07a00';
+          drawBtn.disabled = true;
+          saveBtn.disabled = true;
+          setStatus('あと ' + (100 - sum) + '% 入れてください。', 'warn');
+        } else {
+          sumValueEl.style.color = '#d62828';
+          drawBtn.disabled = true;
+          saveBtn.disabled = true;
+          setStatus((sum - 100) + '% オーバーしています。', 'bad');
+        }
+      }
+
+      function showScreen(name) {
+        startScreen.className = 'screen';
+        inputScreen.className = 'screen';
+        viewScreen.className = 'screen';
+
+        if (name === 'input') inputScreen.className = 'screen active';
+        else if (name === 'view') viewScreen.className = 'screen active';
+        else startScreen.className = 'screen active';
+      }
+
+      function renderRows() {
+        rowsEl.innerHTML = '';
+
+        items.forEach(function (item, index) {
+          var row = rowTemplate.content.firstElementChild.cloneNode(true);
+          var dot = row.querySelector('.sample-dot');
+          var nameInput = row.querySelector('.name-input');
+          var pctSlider = row.querySelector('.pct-slider');
+          var pctValue = row.querySelector('.pct-value');
+          var removeBtn = row.querySelector('.remove-btn');
+
+          dot.style.borderColor = item.color;
+          nameInput.value = item.label;
+          pctSlider.value = item.percent;
+          pctValue.textContent = item.percent + '%';
+
+          nameInput.addEventListener('input', function (e) {
+            items[index].label = e.target.value.slice(0, 18);
+            updateSum();
+          });
+
+          pctSlider.addEventListener('input', function (e) {
+            items[index].percent = clamp(e.target.value);
+            pctValue.textContent = items[index].percent + '%';
+            updateSum();
+          });
+
+          removeBtn.addEventListener('click', function () {
+            if (items.length <= 1) {
+              setStatus('最低1件は残してください。', 'warn');
+              return;
+            }
+            items.splice(index, 1);
+            rerenderAll();
+          });
+
+          rowsEl.appendChild(row);
+        });
+      }
+
+      function normalizeTo100() {
+        var active = items.filter(function (item) {
+          return String(item.label || '').trim() !== '';
+        });
+
+        if (!active.length) {
+          setStatus('先に項目を入れてください。', 'warn');
+          return;
+        }
+
+        var total = 0;
+        active.forEach(function (item) {
+          total += clamp(item.percent);
+        });
+
+        if (total === 0) {
+          var base = Math.floor(100 / active.length);
+          var rest = 100 - base * active.length;
+          active.forEach(function (item, i) {
+            item.percent = base + (i < rest ? 1 : 0);
+          });
+        } else {
+          var used = 0;
+          active.forEach(function (item, i) {
+            if (i === active.length - 1) {
+              item.percent = 100 - used;
+            } else {
+              item.percent = Math.round(clamp(item.percent) / total * 100);
+              used += item.percent;
+            }
+          });
+        }
+
+        rerenderAll();
+        setStatus('100%に調整しました。', 'ok');
+      }
+
+      function bubblePositions() {
+        var positions = [];
+        var cols = 10;
+        var rows = 8;
+
+        for (var r = 0; r < rows; r++) {
+          for (var c = 0; c < cols; c++) {
+            var x = 4 + c * (92 / (cols - 1));
+            var y = 6 + r * (78 / (rows - 1));
+
+            if (r % 2 === 1) x += 3;
+            x += ((r + c) % 3 - 1) * 1.2;
+            y += ((r * 2 + c) % 3 - 1) * 1.2;
+
+            if (x < 2) x = 2;
+            if (x > 98) x = 98;
+            if (y < 4) y = 4;
+            if (y > 88) y = 88;
+
+            positions.push({ x: x, y: y });
+          }
+        }
+
+        return positions;
+      }
+
+      function shortLabelOf(label) {
+        var s = String(label || '').trim();
+        if (!s) return '・';
+        if (s.indexOf('ゲーム') === 0) return 'ゲ';
+        if (s.indexOf('仕事') === 0) return '仕';
+        if (s.indexOf('お金') === 0) return '金';
+        if (s.indexOf('投資') === 0) return '金';
+        if (s.indexOf('食べ物') === 0) return '食';
+        if (s.indexOf('睡眠') === 0) return '睡';
+        return s.charAt(0);
+      }
+
+      function renderThoughtBubbles() {
+        thoughtArea.innerHTML = '';
+
+        var visible = items.filter(function (item) {
+          return String(item.label || '').trim() !== '' && clamp(item.percent) > 0;
+        }).slice(0, 6);
+
+        if (!visible.length) return;
+
+        var maxPercent = Math.max.apply(null, visible.map(function (item) {
+          return clamp(item.percent);
+        }));
+
+        var pos = bubblePositions();
+        var areaW = thoughtArea.clientWidth || 430;
+        var areaH = thoughtArea.clientHeight || 320;
+        var posIndex = 0;
+
+        visible.forEach(function (item, i) {
+          var count = Math.max(8, Math.round(clamp(item.percent) / 1.25));
+          var shortLabel = shortLabelOf(item.label);
+          var isTopItem = clamp(item.percent) === maxPercent;
+
+          for (var j = 0; j < count && posIndex < pos.length; j++, posIndex++) {
+            var p = pos[posIndex];
+            var bubble = document.createElement('div');
+
+            bubble.className = 'thought-bubble small-bubble';
+            if (isTopItem) {
+              bubble.classList.add('top-bubble');
+            }
+
+            bubble.style.left = Math.round(areaW * p.x / 100) + 'px';
+            bubble.style.top = Math.round(areaH * p.y / 100) + 'px';
+            bubble.style.setProperty('--c', item.color || COLORS[i % COLORS.length]);
+            bubble.style.setProperty('--dur', (3.0 + ((posIndex + i) % 4) * 0.35) + 's');
+            bubble.style.setProperty('--delay', (posIndex * 0.04) + 's');
+            bubble.innerHTML = '<div class="small-label">' + shortLabel + '</div>';
+            bubble.title = item.label + ' ' + item.percent + '%';
+
+            thoughtArea.appendChild(bubble);
+          }
+        });
+      }
+
+      function rerenderAll() {
+        items = items.map(function (item, i) {
+          return {
+            label: item.label,
+            percent: clamp(item.percent),
+            color: item.color || COLORS[i % COLORS.length]
+          };
+        });
+
+        renderRows();
+        updateSum();
+        saveItems();
+      }
+
+      function downloadCanvas(canvas, filename) {
+        var link = document.createElement('a');
+        link.download = filename;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      }
+
+      async function saveViewAsImage() {
+        try {
+          saveImageBtn.disabled = true;
+          saveImageBtn.textContent = '保存中...';
+
+          var canvas = await html2canvas(captureArea, {
+            backgroundColor: null,
+            scale: 2,
+            useCORS: true
+          });
+
+          var now = new Date();
+          var filename =
+            'thought-visualizer-' +
+            now.getFullYear() +
+            String(now.getMonth() + 1).padStart(2, '0') +
+            String(now.getDate()).padStart(2, '0') +
+            '-' +
+            String(now.getHours()).padStart(2, '0') +
+            String(now.getMinutes()).padStart(2, '0') +
+            '.png';
+
+          downloadCanvas(canvas, filename);
+        } catch (e) {
+          alert('保存に失敗しました。');
+        } finally {
+          saveImageBtn.disabled = false;
+          saveImageBtn.textContent = '保存';
+        }
+      }
+
+      startBtn.addEventListener('click', function () {
+        showScreen('input');
+      });
+
+      backBtn.addEventListener('click', function () {
+        showScreen('input');
+      });
+
+      addBtn.addEventListener('click', function () {
+        if (items.length >= 6) {
+          setStatus('最大6件までです。', 'warn');
+          return;
+        }
+
+        items.push({
+          label: '',
+          percent: 0,
+          color: COLORS[items.length % COLORS.length]
+        });
+
+        rerenderAll();
+      });
+
+      normalizeBtn.addEventListener('click', normalizeTo100);
+
+      saveBtn.addEventListener('click', function () {
+        if (getSum() !== 100) {
+          setStatus('合計を100%にしてください。', 'bad');
+          return;
+        }
+
+        saveItems();
+        setStatus('保存しました。', 'ok');
+      });
+
+      drawBtn.addEventListener('click', function () {
+        if (getSum() !== 100) {
+          setStatus('合計を100%にしてください。', 'bad');
+          return;
+        }
+
+        saveItems();
+        renderThoughtBubbles();
+        showScreen('view');
+      });
+
+      saveImageBtn.addEventListener('click', saveViewAsImage);
+
+      rerenderAll();
+      showScreen('start');
+    })();
+  </script>
+</body>
+</html>
